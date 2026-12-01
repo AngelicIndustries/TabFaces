@@ -1,19 +1,10 @@
 
 pluginManagement {
     repositories {
-        /*maven {
+        maven {
             // RetroFuturaGradle
             name = "GTNH Maven"
             url = uri("https://nexus.gtnewhorizons.com/repository/public/")
-            mavenContent {
-                includeGroup("com.gtnewhorizons")
-                includeGroupByRegex("com\\.gtnewhorizons\\..+")
-            }
-        }*/
-        maven {
-            // RetroFuturaGradle
-            name = "Angelic Maven"
-            url = uri("https://maven.angelic.industries/releases/")
             mavenContent {
                 includeGroup("com.gtnewhorizons")
                 includeGroupByRegex("com\\.gtnewhorizons\\..+")
@@ -26,5 +17,5 @@ pluginManagement {
 }
 
 plugins {
-    id("com.gtnewhorizons.gtnhsettingsconvention") version("2.0.19")
+    id("com.gtnewhorizons.gtnhsettingsconvention") version("2.0.34")
 }
