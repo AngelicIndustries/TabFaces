@@ -139,32 +139,32 @@ public class ClientUtil {
                 }
             }
 
-            ((IMixinGui) screen).setZLevel(300.0F);
+            ((IMixinGui) screen).tabfaces$setZLevel(300.0F);
             ((IMixinGuiScreen) screen).getItemRender().zLevel = 300.0F;
             int outerBorderColor = -267386864;
             /* outer border */
-            ((IMixinGui) screen).drawGradientRectPub(
+            ((IMixinGui) screen).tabfaces$drawGradientRect(
                 boxOffsetX - 3,
                 boxOffsetY - 4,
                 boxOffsetX + boxWidth + 3,
                 boxOffsetY - 3,
                 outerBorderColor,
                 outerBorderColor); // top
-            ((IMixinGui) screen).drawGradientRectPub(
+            ((IMixinGui) screen).tabfaces$drawGradientRect(
                 boxOffsetX - 3,
                 boxOffsetY + i1 + 3,
                 boxOffsetX + boxWidth + 3,
                 boxOffsetY + i1 + 4,
                 outerBorderColor,
                 outerBorderColor); // bottom
-            ((IMixinGui) screen).drawGradientRectPub(
+            ((IMixinGui) screen).tabfaces$drawGradientRect(
                 boxOffsetX - 4,
                 boxOffsetY - 3,
                 boxOffsetX - 3,
                 boxOffsetY + i1 + 3,
                 outerBorderColor,
                 outerBorderColor); // left
-            ((IMixinGui) screen).drawGradientRectPub(
+            ((IMixinGui) screen).tabfaces$drawGradientRect(
                 boxOffsetX + boxWidth + 3,
                 boxOffsetY - 3,
                 boxOffsetX + boxWidth + 4,
@@ -172,7 +172,7 @@ public class ClientUtil {
                 outerBorderColor,
                 outerBorderColor); // right
             /* Inner box */
-            ((IMixinGui) screen).drawGradientRectPub(
+            ((IMixinGui) screen).tabfaces$drawGradientRect(
                 boxOffsetX - 3,
                 boxOffsetY - 3,
                 boxOffsetX + boxWidth + 3,
@@ -182,7 +182,7 @@ public class ClientUtil {
             int innerBorderColor = 1347420415;
             int l1 = (innerBorderColor & 16711422) >> 1 | innerBorderColor & -16777216;
             /* inner border */
-            ((IMixinGui) screen).drawGradientRectPub(
+            ((IMixinGui) screen).tabfaces$drawGradientRect(
                 boxOffsetX - 3,
                 boxOffsetY - 3 + 1,
                 boxOffsetX - 3 + 1,
@@ -190,14 +190,14 @@ public class ClientUtil {
                 innerBorderColor,
                 l1); // left
             // border
-            ((IMixinGui) screen).drawGradientRectPub(
+            ((IMixinGui) screen).tabfaces$drawGradientRect(
                 boxOffsetX + boxWidth + 2,
                 boxOffsetY - 3 + 1,
                 boxOffsetX + boxWidth + 3,
                 boxOffsetY + i1 + 3 - 1,
                 innerBorderColor,
                 l1); // right border
-            ((IMixinGui) screen).drawGradientRectPub(
+            ((IMixinGui) screen).tabfaces$drawGradientRect(
                 boxOffsetX - 3,
                 boxOffsetY - 3,
                 boxOffsetX + boxWidth + 3,
@@ -205,7 +205,7 @@ public class ClientUtil {
                 innerBorderColor,
                 innerBorderColor); // upper
             // border
-            ((IMixinGui) screen).drawGradientRectPub(
+            ((IMixinGui) screen).tabfaces$drawGradientRect(
                 boxOffsetX - 3,
                 boxOffsetY + i1 + 2,
                 boxOffsetX + boxWidth + 3,
@@ -244,7 +244,7 @@ public class ClientUtil {
                 boxOffsetY += 10;
             }
 
-            ((IMixinGui) screen).setZLevel(0.0F);
+            ((IMixinGui) screen).tabfaces$setZLevel(0.0F);
             ((IMixinGuiScreen) screen).getItemRender().zLevel = 0.0F;
             GL11.glEnable(GL11.GL_LIGHTING);
             GL11.glEnable(GL11.GL_DEPTH_TEST);

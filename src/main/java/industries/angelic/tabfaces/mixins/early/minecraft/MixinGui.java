@@ -18,12 +18,12 @@ public class MixinGui implements IMixinGui {
     protected void drawGradientRect(int left, int top, int right, int bottom, int startColor, int endColor) {}
 
     @Override
-    public void setZLevel(float level) {
+    public void tabfaces$setZLevel(float level) {
         zLevel = level;
     }
 
     @Override
-    public void drawGradientRectPub(int left, int top, int right, int bottom, int startColor, int endColor) {
+    public void tabfaces$drawGradientRect(int left, int top, int right, int bottom, int startColor, int endColor) {
         drawGradientRect(left, top, right, bottom, startColor, endColor);
     }
 }
