@@ -1,24 +1,24 @@
 package industries.angelic.tabfaces.compat.serverutilities;
 
 import net.minecraft.event.ClickEvent;
-import net.minecraft.util.ChatStyle;
+import net.minecraft.util.IChatComponent;
 
 import industries.angelic.tabfaces.mixins.late.serverutilities.MixinServerUtilitiesCommonAccessor;
 
 public class ModifyNameSubstitute {
 
-    /* We abuse the value of the click event to retrieve the marked chat component later */
+    /*
+     * The name in ServerUtilities' chat format gets vanilla's click event, which suggests /msg to the player. The
+     * client finds the player behind a chat line by it, as for vanilla chat.
+     */
     public static void substitute() {
-        ChatStyle mark = new ChatStyle();
         MixinServerUtilitiesCommonAccessor.getFormattingSubstitutes()
-            .put(
-                "name",
-                player -> player.getDisplayName()
-                    .setChatStyle(
-                        mark.setChatClickEvent(
-                            new ClickEvent(
-                                ClickEvent.Action.RUN_COMMAND,
-                                "/msg " + player.getDisplayName()
-                                    .getUnformattedText()))));
+            .put("name", player -> {
+                IChatComponent name = player.getDisplayName();
+                name.getChatStyle()
+                    .setChatClickEvent(
+                        new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/msg " + player.getName() + " "));
+                return name;
+            });
     }
 }

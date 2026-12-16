@@ -26,11 +26,15 @@ public class EarlyMixinLoader implements IEarlyMixinLoader, IFMLLoadingPlugin {
             .isClient()) {
             mixins.add("minecraft.MixinGuiMultiplayer");
             mixins.add("minecraft.MixinOldServerPingerINetHandlerStatusClient");
+            mixins.add("minecraft.MixinOldServerPinger");
+            mixins.add("minecraft.MixinServerData");
             mixins.add("minecraft.MixinGui");
             mixins.add("minecraft.MixinGuiScreen");
             mixins.add("minecraft.MixinGuiNewChat");
             mixins.add("minecraft.MixinChatLine");
             mixins.add("minecraft.MixinNetHandlerPlayClient");
+            mixins.add("minecraft.MixinNetHandlerLoginClient");
+            mixins.add("minecraft.AccessorS02PacketLoginSuccess");
 
             mixins.add("minecraftforge.MixinGuiInGameForge");
         } else {

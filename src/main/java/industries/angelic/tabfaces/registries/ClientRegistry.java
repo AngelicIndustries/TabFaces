@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import net.minecraft.client.Minecraft;
@@ -25,11 +24,11 @@ import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 
 import industries.angelic.tabfaces.Config;
 import industries.angelic.tabfaces.TabFaces;
+import industries.angelic.tabfaces.access.IMixinServerData;
 import industries.angelic.tabfaces.compat.LoadedMods;
 import industries.angelic.tabfaces.compat.skinport.SkinPortCompat;
 import industries.angelic.tabfaces.compat.wawelauth.WawelAuthCompat;
 import industries.angelic.tabfaces.util.ISkinCallbackMarker;
-import industries.angelic.tabfaces.util.PingUtil;
 import industries.angelic.tabfaces.util.Util;
 import industries.angelic.tabfaces.varinstances.VarInstanceClient;
 
@@ -55,19 +54,20 @@ public class ClientRegistry {
 
     private final Map<String, Data> byName = new ConcurrentHashMap<>();
     private final Map<UUID, Data> byUuid = new ConcurrentHashMap<>();
-    private final AtomicBoolean pingInFlight = new AtomicBoolean(false);
-    private volatile long lastPingTimestamp = 0;
+    // Whether the server joined last runs in offline mode, as its offline UUID for us says. There names don't
+    // stand for Mojang profiles.
+    private static volatile boolean offlineModeServer;
     private float tickCounter;
+
+    public void onLoginProfile(GameProfile profile) {
+        offlineModeServer = profile != null && profile.getId() != null
+            && profile.getId()
+                .version() == 3;
+        TabFaces.debug("Joined a server in " + (offlineModeServer ? "offline" : "online") + " mode");
+    }
 
     public Data getByDisplayName(String displayName) {
         return byName.get(nameKey(displayName));
-    }
-
-    public void insertOrUpdateFromPing(String displayName, UUID id, boolean removeAfterTTL, int ttl) {
-        Data data = getOrCreate(displayName, id, removeAfterTTL, ttl);
-        if (id == null) {
-            markPlaceholder(data);
-        }
     }
 
     public void insertProfile(GameProfile profile, boolean removeAfterTTL, int ttl) {
@@ -103,59 +103,64 @@ public class ClientRegistry {
         }
 
         Data data = getOrCreate(displayName, null, removeAfterTTL, ttl);
-        resolve(data, false);
+        if (LoadedMods.wawelAuthSkinQueries && WawelAuthCompat.picksWorldSkins()) {
+            ResourceLocation rl = WawelAuthCompat.getWorldSkin(data.id, data.displayName);
+            return rl != null ? rl : getDefaultSkin();
+        }
+        resolve(data);
         return data.skinResourceLocation != null ? data.skinResourceLocation : getDefaultSkin();
     }
 
+    /** The face for a line of a server entry's player list tooltip, or null to show the line without one. */
     public ResourceLocation getServerMenuResourceLocation(String displayName, ServerData serverData,
         boolean removeAfterTTL, int ttl) {
         if (isMetadataProfileName(displayName)) {
             return null;
         }
-        if (serverData == null) {
-            return getTabMenuResourceLocation(displayName, removeAfterTTL, ttl);
-        }
 
-        Data data = getByDisplayName(displayName);
-        if (data == null) {
+        // The profile from the entry's own ping, since the registry drops entries nobody looked at for a while
+        GameProfile profile = findSampleProfile(serverData, displayName);
+        if (profile == null) {
             return null;
         }
-        data.touch(removeAfterTTL, ttl);
+        Data data = getOrCreate(profile.getName(), profile.getId(), removeAfterTTL, ttl);
 
-        if (LoadedMods.wawelAuthLoaded) {
-            if (data.id == null) {
-                return null;
-            }
-            ResourceLocation rl = WawelAuthCompat.getSkinForServerTooltip(data.id, data.displayName, serverData);
-            if (rl == null) {
-                return null;
-            }
-            markResolved(data, rl, !WawelAuthCompat.isPlaceholder(rl));
-            return rl;
+        if (LoadedMods.wawelAuthSkinQueries && WawelAuthCompat.picksServerSkins(serverData)) {
+            return WawelAuthCompat.getServerListSkin(serverData, data.id, data.displayName);
         }
 
-        resolve(data, true);
-        return data.skinResourceLocation != null ? data.skinResourceLocation : getDefaultSkin();
+        resolve(data);
+        return data.hasRealSkin() ? data.skinResourceLocation : null;
     }
 
-    private void resolve(Data data, boolean serverMenu) {
+    private static GameProfile findSampleProfile(ServerData serverData, String displayName) {
+        GameProfile[] profiles = serverData instanceof IMixinServerData
+            ? ((IMixinServerData) serverData).tabfaces$getSampleProfiles()
+            : null;
+        if (profiles == null) {
+            return null;
+        }
+        for (GameProfile profile : profiles) {
+            if (profile != null && profile.getName() != null
+                && profile.getName()
+                    .equals(displayName)) {
+                return profile;
+            }
+        }
+        return null;
+    }
+
+    // As vanilla finds skins: from the player in the world, else by profile from the game's session service, else
+    // by name from its profile repository
+    private void resolve(Data data) {
         data.lastAccessTimestamp = System.currentTimeMillis();
         clearStalePlaceholder(data);
-
-        if (LoadedMods.wawelAuthLoaded && !serverMenu && data.id != null) {
-            ResourceLocation rl = WawelAuthCompat.getSkin(data.id, data.displayName);
-            markResolved(
-                data,
-                WawelAuthCompat.isPlaceholder(rl) ? getDefaultSkin() : rl,
-                !WawelAuthCompat.isPlaceholder(rl));
-            return;
-        }
 
         if (tryUseLivePlayer(data)) {
             return;
         }
         if (data.id == null) {
-            maybeSubmitPingTask(data.displayName);
+            maybeLookupName(data);
             return;
         }
         if (LoadedMods.skinPortLoaded && data.profile != null) {
@@ -261,27 +266,43 @@ public class ClientRegistry {
             .func_152790_a(profile, new RegistrySkinCallback(data, requestId), true);
     }
 
-    private void maybeSubmitPingTask(String targetDisplayName) {
-        ServerData currentServer = Minecraft.getMinecraft()
-            .func_147104_D();
-        if (currentServer == null || currentServer.serverIP == null
-            || currentServer.serverIP.trim()
-                .isEmpty()) {
-            TabFaces.debug("Skipping server ping because no current server is available.");
-            return;
-        }
-        if (System.currentTimeMillis() - lastPingTimestamp <= 5000 || !pingInFlight.compareAndSet(false, true)) {
-            return;
+    private void maybeLookupName(Data data) {
+        String name = StringUtils.stripControlCodes(data.displayName)
+            .trim();
+        long now = System.currentTimeMillis();
+        synchronized (data) {
+            if (data.nameLoading || now < data.nameRetryTimestamp) {
+                return;
+            }
+            if (offlineModeServer || !Util.isPlayerName(name)) {
+                data.nameRetryTimestamp = Long.MAX_VALUE;
+                markPlaceholder(data);
+                return;
+            }
+            data.nameLoading = true;
         }
 
         EXECUTOR.submit(() -> {
+            GameProfile found = null;
+            long retryAfterSeconds = Config.failedRetrySeconds;
             try {
-                lastPingTimestamp = System.currentTimeMillis();
-                PingUtil.pingServer(new PingUtil.ServerStatusCallbackClientRegistry(), targetDisplayName);
+                found = Util.findProfileByName(name);
+                // A name without a profile stays without one for a while
+                retryAfterSeconds = Config.skinTtl;
             } catch (Exception e) {
-                TabFaces.error("Server ping failed: " + e.getMessage());
-            } finally {
-                pingInFlight.set(false);
+                TabFaces.debug("Profile lookup failed for " + name + ": " + e.getMessage());
+            }
+
+            synchronized (data) {
+                data.nameLoading = false;
+                if (found != null && found.getId() != null) {
+                    linkUuid(data, found.getId());
+                    // Fetch the skin at once rather than after the retry delay
+                    data.lastAttemptTimestamp = 0;
+                } else {
+                    data.nameRetryTimestamp = System.currentTimeMillis() + retryAfterSeconds * 1000L;
+                    markPlaceholder(data);
+                }
             }
         });
     }
@@ -391,6 +412,7 @@ public class ClientRegistry {
     public void clear() {
         byName.clear();
         byUuid.clear();
+        offlineModeServer = false;
     }
 
     public void tick() {
@@ -460,6 +482,8 @@ public class ClientRegistry {
         volatile boolean realSkin;
         volatile boolean profileLoading;
         volatile boolean skinLoading;
+        volatile boolean nameLoading;
+        volatile long nameRetryTimestamp;
         volatile int requestId;
         volatile long lastAttemptTimestamp;
         volatile long lastAccessTimestamp;

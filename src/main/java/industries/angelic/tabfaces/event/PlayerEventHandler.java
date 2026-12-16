@@ -53,9 +53,6 @@ public class PlayerEventHandler {
         if (Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)) {
             if (!Keyboard.isKeyDown(Keyboard.KEY_RIGHT) && wasKeyDown) {
                 TabFaces.debug("Right Key pressed.");
-                // PingUtil.ServerStatusCallbackClientRegistry callback = new
-                // PingUtil.ServerStatusCallbackClientRegistry();
-                // PingUtil.pingServer(callback);
                 wasKeyDown = false;
             } else if (Keyboard.isKeyDown(Keyboard.KEY_RIGHT) && !wasKeyDown) {
                 wasKeyDown = true;

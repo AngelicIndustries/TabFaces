@@ -33,7 +33,6 @@ import industries.angelic.tabfaces.access.IMixinGuiScreen;
 import industries.angelic.tabfaces.compat.LoadedMods;
 import industries.angelic.tabfaces.compat.angellib.AngelLibCompat;
 import industries.angelic.tabfaces.compat.wawelauth.WawelAuthCompat;
-import industries.angelic.tabfaces.registries.ClientRegistry;
 import industries.angelic.tabfaces.varinstances.VarInstanceClient;
 
 public class ClientUtil {
@@ -123,15 +122,7 @@ public class ClientUtil {
             }
 
             for (String line : textLines) {
-                ResourceLocation rl = resolveServerTooltipFace(line, serverData, true, serverGuiTTL);
-                boolean hasFace;
-                if (LoadedMods.wawelAuthLoaded && serverData != null) {
-                    hasFace = rl != null && !WawelAuthCompat.isPlaceholder(rl);
-                } else {
-                    ClientRegistry.Data data = TabFaces.varInstanceClient.clientRegistry.getByDisplayName(line);
-                    hasFace = data != null && data.hasRealSkin();
-                }
-                if (hasFace) {
+                if (resolveServerTooltipFace(line, serverData, true, serverGuiTTL) != null) {
                     int tmpWidth = fontRenderer.getStringWidth(line) + faceWidth;
                     if (tmpWidth > boxWidth) {
                         boxWidth = tmpWidth;
@@ -218,16 +209,7 @@ public class ClientUtil {
                 String s1 = textLines.get(i2);
                 ResourceLocation rl = resolveServerTooltipFace(s1, serverData, true, serverGuiTTL);
 
-                boolean showFace;
-                if (LoadedMods.wawelAuthLoaded && serverData != null) {
-                    showFace = rl != null && !WawelAuthCompat.isPlaceholder(rl);
-                } else {
-                    ClientRegistry.Data data = TabFaces.varInstanceClient.clientRegistry.getByDisplayName(s1);
-                    showFace = data != null && data.hasRealSkin();
-                }
-
-                if (!showFace) {
-                    rl = null;
+                if (rl == null) {
                     fontRenderer.drawStringWithShadow(s1, boxOffsetX, boxOffsetY, -1);
                 } else {
                     fontRenderer.drawStringWithShadow(s1, boxOffsetX + faceWidth, boxOffsetY, -1);
@@ -253,11 +235,7 @@ public class ClientUtil {
         }
     }
 
-    /**
-     * Resolve a face for the server selection tooltip.
-     * When WawelAuth is loaded, delegates to WawelAuthCompat.getSkinForServerTooltip.
-     * Otherwise falls back to the standard ClientRegistry path.
-     */
+    /** The face for a line of the server selection tooltip, or null for none. */
     private static ResourceLocation resolveServerTooltipFace(String displayName, ServerData serverData,
         boolean removeAfterTTL, int ttl) {
         return TabFaces.varInstanceClient.clientRegistry
@@ -274,11 +252,13 @@ public class ClientUtil {
 
     public static void drawPlayerFace(ResourceLocation rl, float xPos, float yPos, float alpha) {
         if (rl != null) {
-            if (LoadedMods.wawelAuthLoaded) {
+            // Our placeholder isn't a skin, and Wawel Auth's renderer would draw its default skin instead
+            boolean placeholder = rl.equals(TabFaces.varInstanceClient.defaultResourceLocation);
+            if (LoadedMods.wawelAuthLoaded && !placeholder) {
                 WawelAuthCompat.drawFace(rl, xPos, yPos, alpha);
                 return;
             }
-            if (LoadedMods.angelLibLoaded) {
+            if (LoadedMods.angelLibLoaded && !placeholder) {
                 AngelLibCompat.drawFace(rl, xPos, yPos, alpha);
                 return;
             }
