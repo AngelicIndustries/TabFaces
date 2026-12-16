@@ -11,9 +11,10 @@ import net.minecraft.util.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
@@ -73,13 +74,14 @@ public abstract class MixinGuiNewChat {
         return fontRenderer.drawStringWithShadow(nameAndRest.toString(), xCursor, y, color);
     }
 
-    @Redirect(
+    // WrapOperation rather than Redirect so it chains with other mods drawing chat lines, like Minemoticon
+    @WrapOperation(
         method = "drawChat(I)V",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/FontRenderer;drawStringWithShadow(Ljava/lang/String;III)I"))
-    private int redirectDrawStringWithShadow(FontRenderer fontRenderer, String text, int x, int y, int color,
-        @Share("chatLine") LocalRef<ChatLine> chatLineRef) {
+    private int wrapDrawStringWithShadow(FontRenderer fontRenderer, String text, int x, int y, int color,
+        Operation<Integer> original, @Share("chatLine") LocalRef<ChatLine> chatLineRef) {
         ChatLine currentChatLine = chatLineRef.get();
 
         if (Config.enableFacesInChat && currentChatLine != null) {
@@ -118,7 +120,7 @@ public abstract class MixinGuiNewChat {
 
                             int xCursor = x;
                             if (prefix.length() > 0) {
-                                xCursor += fontRenderer.drawStringWithShadow(prefix.toString(), xCursor, y, color) - 1;
+                                xCursor += original.call(fontRenderer, prefix.toString(), xCursor, y, color) - 1;
                             }
 
                             StringBuilder tokenBuilder = new StringBuilder();
@@ -140,7 +142,7 @@ public abstract class MixinGuiNewChat {
                                 xCursor += 11;
                             }
 
-                            return fontRenderer.drawStringWithShadow(nameAndRest.toString(), xCursor, y, color);
+                            return original.call(fontRenderer, nameAndRest.toString(), xCursor, y, color);
                         }
                     }
 
@@ -153,7 +155,7 @@ public abstract class MixinGuiNewChat {
                         String remainder = text.substring(bracketStart);
                         int xCursor = x;
                         if (!prefix.isEmpty()) {
-                            xCursor += fontRenderer.drawStringWithShadow(prefix, xCursor, y, color) - 1;
+                            xCursor += original.call(fontRenderer, prefix, xCursor, y, color) - 1;
                         }
 
                         ResourceLocation rl = TabFaces.varInstanceClient.clientRegistry
@@ -164,11 +166,11 @@ public abstract class MixinGuiNewChat {
                             xCursor += 11;
                         }
 
-                        return fontRenderer.drawStringWithShadow(remainder, xCursor, y, color);
+                        return original.call(fontRenderer, remainder, xCursor, y, color);
                     }
                 }
             }
         }
-        return fontRenderer.drawStringWithShadow(text, x, y, color);
+        return original.call(fontRenderer, text, x, y, color);
     }
 }
