@@ -46,6 +46,11 @@ public class LateMixinLoader implements ILateMixinLoader {
             mixins.add("wawla.MixinAddonGenericEntities");
             mixins.add("wawla.MixinAddonVanillaTiles");
         }
+        if (Loader.isModLoaded("amazingtrophies") && FMLLaunchHandler.side()
+            .isClient()) {
+            mixins.add("amazingtrophies.MixinItemBlockTrophy");
+            mixins.add("amazingtrophies.MixinRendererTrophy");
+        }
         // The team screen needs ModularUI 2, and older GTNHLib versions don't have it
         if (Loader.isModLoaded("gtnhlib") && Loader.isModLoaded("modularui2")
             && FMLLaunchHandler.side()

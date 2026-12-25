@@ -34,6 +34,7 @@ public class Config {
 
     public static boolean enableFacesInTeamGui;
     public static boolean enableFacesInWawla;
+    public static boolean enableFacesInTrophies;
 
     public static boolean debugMode;
     public static boolean debugInjectServerStatusProfiles;
@@ -169,6 +170,11 @@ public class Config {
                 Categories.mods,
                 true,
                 "Enable the owner's face for pets and player heads in Wawla's tooltips");
+            enableFacesInTrophies = config.getBoolean(
+                "enableFacesInTrophies",
+                Categories.mods,
+                true,
+                "Enable player faces on Amazing Trophies' trophies and in their tooltips");
 
             // Debug
             debugMode = config.getBoolean("debugMode", Categories.debug, false, "Enable debug logging");
