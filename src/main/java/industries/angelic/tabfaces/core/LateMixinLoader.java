@@ -36,6 +36,13 @@ public class LateMixinLoader implements ILateMixinLoader {
         }
         if (Loader.isModLoaded("serverutilities")) {
             mixins.add("serverutilities.MixinServerUtilitiesCommonAccessor");
+            mixins.add("serverutilities.MixinMessageLeaderboardResponse");
+            if (FMLLaunchHandler.side()
+                .isClient()) {
+                mixins.add("serverutilities.MixinGuiLeaderboard");
+                mixins.add("serverutilities.MixinLeaderboardEntry");
+                mixins.add("serverutilities.MixinPlayerEntry");
+            }
         }
         if (Loader.isModLoaded("salutation") && FMLLaunchHandler.side()
             .isClient()) {

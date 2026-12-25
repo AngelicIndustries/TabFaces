@@ -34,7 +34,7 @@ Display player faces in the server tab menu, in the chat, and the server populat
 * Player faces in the chat (`1.0.5`).
 * Player faces in achievement, death and join/leave messages, whispers and `/me`, each with its own config option (`1.0.17`).
 * Player faces in the autocomplete list of [Salutation](https://www.curseforge.com/minecraft/mc-mods/salutation) and in the team screen of [GTNHLib](https://github.com/GTNewHorizons/GTNHLib) (`1.0.17`).
-* Player faces in the tooltips of [Wawla](https://github.com/GTNewHorizons/WAWLA) (owners of pets and player heads) and on the trophies of [Amazing Trophies](https://github.com/GTNewHorizons/Amazing-Trophies) (`1.0.17`).
+* Player faces in the tooltips of [Wawla](https://github.com/GTNewHorizons/WAWLA) (owners of pets and player heads), on the trophies of [Amazing Trophies](https://github.com/GTNewHorizons/Amazing-Trophies), and in the leaderboards and player ranks of [Server Utilities](https://github.com/GTNewHorizons/ServerUtilities). Leaderboards show offline players' faces only if the server has TabFaces too (`1.0.17`).
 * Player faces in TabbyChat [![tc_git](images/icons/modrinth.png)](https://modrinth.com/mod/tabbychat-unofficial) [![tc_git](images/icons/git.png)](https://github.com/mist475/tabbychat/releases) (`1.0.7`). Since `1.0.8` TabbyChat specific configs can be changed from the TabbyChat GUI as well.
 
 ### Client? Server? Which side?

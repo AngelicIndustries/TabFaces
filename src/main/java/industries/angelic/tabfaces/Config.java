@@ -35,6 +35,7 @@ public class Config {
     public static boolean enableFacesInTeamGui;
     public static boolean enableFacesInWawla;
     public static boolean enableFacesInTrophies;
+    public static boolean enableFacesInServerUtilities;
 
     public static boolean debugMode;
     public static boolean debugInjectServerStatusProfiles;
@@ -175,6 +176,11 @@ public class Config {
                 Categories.mods,
                 true,
                 "Enable player faces on Amazing Trophies' trophies and in their tooltips");
+            enableFacesInServerUtilities = config.getBoolean(
+                "enableFacesInServerUtilities",
+                Categories.mods,
+                true,
+                "Enable player faces in Server Utilities' leaderboards and player ranks. Leaderboards show offline players' faces only if the server has TabFaces too");
 
             // Debug
             debugMode = config.getBoolean("debugMode", Categories.debug, false, "Enable debug logging");
