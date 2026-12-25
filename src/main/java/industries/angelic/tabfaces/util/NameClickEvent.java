@@ -3,7 +3,8 @@ package industries.angelic.tabfaces.util;
 import net.minecraft.event.ClickEvent;
 
 /**
- * Marks a player's name in a game message. The chat splits messages into lines and loses what they were, but keeps the
+ * Marks a player's name in a message of a known kind. The chat splits messages into lines and loses what they were, but
+ * keeps the
  * click events.
  */
 public class NameClickEvent extends ClickEvent {

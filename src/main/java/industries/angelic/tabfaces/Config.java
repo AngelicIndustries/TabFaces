@@ -26,6 +26,8 @@ public class Config {
     public static boolean enableFacesInAchievementMessages;
     public static boolean enableFacesInDeathMessages;
     public static boolean enableFacesInJoinLeaveMessages;
+    public static boolean enableFacesInWhispers;
+    public static boolean enableFacesInEmotes;
     public static float faceXOffset;
     public static float faceXOffsetTabbyChat;
 
@@ -132,6 +134,16 @@ public class Config {
                 Categories.chat,
                 true,
                 "Enable player faces in join and leave messages. Needs faces enabled in the chat used");
+            enableFacesInWhispers = config.getBoolean(
+                "enableFacesInWhispers",
+                Categories.chat,
+                true,
+                "Enable player faces in private messages (/tell, /msg, /w). Needs faces enabled in the chat used");
+            enableFacesInEmotes = config.getBoolean(
+                "enableFacesInEmotes",
+                Categories.chat,
+                true,
+                "Enable player faces in /me messages. Needs faces enabled in the chat used");
             faceXOffset = config.getFloat("faceXOffset", Categories.chat, 1.0f, -10.0f, 10.0f, "Face X offset");
             faceXOffsetTabbyChat = config
                 .getFloat("faceXOffsetTabbyChat", Categories.chat, 1.0f, -10.0f, 10.0f, "Face X offset (TabbyChat)");

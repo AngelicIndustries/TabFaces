@@ -1,6 +1,7 @@
 package industries.angelic.tabfaces.util;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import net.minecraft.util.ChatComponentTranslation;
@@ -11,7 +12,7 @@ import net.minecraft.util.StringUtils;
 
 import industries.angelic.tabfaces.TabFaces;
 
-/** Faces next to player names in chat lines: whoever wrote them, and those in achievement, death and join messages. */
+/** Faces next to player names in chat lines: whoever wrote them, and those in messages of a {@link MessageKind}. */
 public class MessageFaces {
 
     private static final int FACE_WIDTH = 11;
@@ -68,9 +69,10 @@ public class MessageFaces {
     private static void markNamesIn(IChatComponent component) {
         MessageKind kind = kindOf(component);
         if (kind != null) {
-            for (Object arg : ((ChatComponentTranslation) component).getFormatArgs()) {
-                if (arg instanceof IChatComponent) {
-                    markName((IChatComponent) arg, kind);
+            Object[] args = ((ChatComponentTranslation) component).getFormatArgs();
+            for (int i = 0; i < Math.min(kind.nameCount, args.length); ++i) {
+                if (args[i] instanceof IChatComponent) {
+                    markName((IChatComponent) args[i], kind);
                 }
             }
         }
@@ -138,14 +140,22 @@ public class MessageFaces {
     }
 
     private static List<Face> findFaces(String text, IChatComponent line) {
-        List<Face> faces = findMarkedNames(text, line);
-        if (faces.isEmpty()) {
-            Face sender = findSender(text, line);
-            if (sender != null) {
-                faces.add(sender);
+        if (hasMarkedName(line)) {
+            return findMarkedNames(text, line);
+        }
+        Face sender = findSender(text, line);
+        return sender == null ? Collections.emptyList() : Collections.singletonList(sender);
+    }
+
+    // Also when faces are off for its kind: a bracket in a whisper isn't around a name
+    private static boolean hasMarkedName(IChatComponent line) {
+        for (Object sibling : line.getSiblings()) {
+            if (((IChatComponent) sibling).getChatStyle()
+                .getChatClickEvent() instanceof NameClickEvent) {
+                return true;
             }
         }
-        return faces;
+        return false;
     }
 
     /** The face of the player who wrote a chat message, before the bracket their name is in. */
