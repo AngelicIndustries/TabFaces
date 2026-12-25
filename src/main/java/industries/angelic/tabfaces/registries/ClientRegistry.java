@@ -1,5 +1,8 @@
 package industries.angelic.tabfaces.registries;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -15,12 +18,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.resources.SkinManager;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StringUtils;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
+import com.mojang.authlib.properties.Property;
 
 import industries.angelic.tabfaces.Config;
 import industries.angelic.tabfaces.TabFaces;
@@ -52,6 +55,7 @@ public class ClientRegistry {
             }
         });
 
+    // Who a name stands for in the world. Server list entries aren't here: another server's player can share the name.
     private final Map<String, Data> byName = new ConcurrentHashMap<>();
     private final Map<UUID, Data> byUuid = new ConcurrentHashMap<>();
     // Whether the server joined last runs in offline mode, as its offline UUID for us says. There names don't
@@ -70,22 +74,22 @@ public class ClientRegistry {
         return byName.get(nameKey(displayName));
     }
 
-    public void insertProfile(GameProfile profile, boolean removeAfterTTL, int ttl) {
+    /** A player's profile as the server we're on sent it. */
+    public void insertWorldProfile(GameProfile profile) {
         if (profile == null || profile.getName() == null) {
             return;
         }
-        if (isMetadataProfile(profile)) {
-            TabFaces.debug("Skipping formatted server status profile: " + profile.getName());
-            return;
-        }
 
-        Data data = getOrCreate(profile.getName(), profile.getId(), removeAfterTTL, ttl);
+        Data data = getOrCreateInWorld(profile.getName(), profile.getId(), false, -1);
         synchronized (data) {
             data.displayName = profile.getName();
-            data.profile = preferFullProfile(data.profile, profile);
-            if (hasTextures(data.profile)) {
+            if (data.profile == null || hasTextures(profile) && !sameTextures(data.profile, profile)) {
+                data.profile = profile;
                 data.skinResourceLocation = null;
                 data.realSkin = false;
+                // A skin still loading is the old profile's
+                data.skinLoading = false;
+                ++data.requestId;
             }
         }
     }
@@ -96,13 +100,27 @@ public class ClientRegistry {
             return getDefaultSkin();
         }
 
+        UUID id = null;
+        String name = plainName(displayName);
+        for (AbstractClientPlayer player : getPlayersInWorld()) {
+            GameProfile profile = player.getGameProfile();
+            if (profile == null || profile.getId() == null || !name.equalsIgnoreCase(profile.getName())) {
+                continue;
+            }
+            if (id != null && !id.equals(profile.getId())) {
+                // Two players with this name, and nothing says which one is meant
+                return getDefaultSkin();
+            }
+            id = profile.getId();
+        }
+
         if (VarInstanceClient.minecraftRef.thePlayer != null
             && VarInstanceClient.minecraftRef.thePlayer.getDisplayName()
                 .equals(displayName)) {
             return VarInstanceClient.minecraftRef.thePlayer.getLocationSkin();
         }
 
-        Data data = getOrCreate(displayName, null, removeAfterTTL, ttl);
+        Data data = getOrCreateInWorld(displayName, id, removeAfterTTL, ttl);
         if (LoadedMods.wawelAuthSkinQueries && WawelAuthCompat.picksWorldSkins()) {
             ResourceLocation rl = WawelAuthCompat.getWorldSkin(data.id, data.displayName);
             return rl != null ? rl : getDefaultSkin();
@@ -120,15 +138,15 @@ public class ClientRegistry {
 
         // The profile from the entry's own ping, since the registry drops entries nobody looked at for a while
         GameProfile profile = findSampleProfile(serverData, displayName);
-        if (profile == null) {
+        if (profile == null || profile.getId() == null) {
             return null;
         }
-        Data data = getOrCreate(profile.getName(), profile.getId(), removeAfterTTL, ttl);
 
         if (LoadedMods.wawelAuthSkinQueries && WawelAuthCompat.picksServerSkins(serverData)) {
-            return WawelAuthCompat.getServerListSkin(serverData, data.id, data.displayName);
+            return WawelAuthCompat.getServerListSkin(serverData, profile.getId(), profile.getName());
         }
 
+        Data data = getOrCreateByUuid(profile.getName(), profile.getId(), removeAfterTTL, ttl);
         resolve(data);
         return data.hasRealSkin() ? data.skinResourceLocation : null;
     }
@@ -191,30 +209,36 @@ public class ClientRegistry {
     }
 
     private boolean tryUseLivePlayer(Data data) {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld == null) {
+        if (data.id == null) {
             return false;
         }
-
-        List players = mc.theWorld.playerEntities;
-        for (Object object : players) {
-            if (!(object instanceof AbstractClientPlayer)) {
+        for (AbstractClientPlayer player : getPlayersInWorld()) {
+            GameProfile profile = player.getGameProfile();
+            if (profile == null || !data.id.equals(profile.getId())) {
                 continue;
             }
 
-            AbstractClientPlayer player = (AbstractClientPlayer) object;
-            GameProfile profile = ((EntityPlayer) player).getGameProfile();
-            if (!matches(data, profile)) {
-                continue;
-            }
-
-            insertProfile(profile, data.removeAfterTTL, data.ttl);
+            insertWorldProfile(profile);
             if (player.func_152123_o()) {
                 markResolved(data, player.getLocationSkin(), true);
             }
             return true;
         }
         return false;
+    }
+
+    private static List<AbstractClientPlayer> getPlayersInWorld() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.theWorld == null) {
+            return Collections.emptyList();
+        }
+        List<AbstractClientPlayer> players = new ArrayList<>();
+        for (Object player : mc.theWorld.playerEntities) {
+            if (player instanceof AbstractClientPlayer) {
+                players.add((AbstractClientPlayer) player);
+            }
+        }
+        return players;
     }
 
     private void maybeResolveProfile(Data data) {
@@ -307,35 +331,45 @@ public class ClientRegistry {
         });
     }
 
-    private Data getOrCreate(String displayName, UUID id, boolean removeAfterTTL, int ttl) {
-        Data data = id == null ? null : byUuid.get(id);
-        if (data == null) {
-            data = byName.get(nameKey(displayName));
+    /** The entry for a player in the world. With an id, the name stands for that player from now on. */
+    private Data getOrCreateInWorld(String displayName, UUID id, boolean removeAfterTTL, int ttl) {
+        String key = nameKey(displayName);
+        Data data = byName.get(key);
+        if (data == null || id != null && !id.equals(data.id)) {
+            if (id != null) {
+                data = getOrCreateByUuid(displayName, id, removeAfterTTL, ttl);
+                byName.put(key, data);
+            } else {
+                Data created = new Data(displayName, removeAfterTTL, ttl);
+                Data raced = byName.putIfAbsent(key, created);
+                data = raced == null ? created : raced;
+            }
         }
-        if (data == null) {
-            Data created = new Data(displayName, removeAfterTTL, ttl);
-            Data raced = byName.putIfAbsent(nameKey(displayName), created);
-            data = raced == null ? created : raced;
-        }
-
         data.touch(removeAfterTTL, ttl);
-        if (id != null) {
-            linkUuid(data, id);
-        }
-        byName.put(nameKey(displayName), data);
         return data;
     }
 
+    private Data getOrCreateByUuid(String displayName, UUID id, boolean removeAfterTTL, int ttl) {
+        Data data = byUuid.get(id);
+        if (data == null) {
+            Data created = new Data(displayName, removeAfterTTL, ttl);
+            created.id = id;
+            created.profile = new GameProfile(id, displayName);
+            Data raced = byUuid.putIfAbsent(id, created);
+            data = raced == null ? created : raced;
+        }
+        data.touch(removeAfterTTL, ttl);
+        return data;
+    }
+
+    /** Gives an entry known only by name the id its name was found to have. */
     private void linkUuid(Data data, UUID id) {
-        synchronized (data) {
-            if (data.id != null && !data.id.equals(id)) {
-                byUuid.remove(data.id, data);
-            }
-            data.id = id;
-            if (data.profile == null) {
-                data.profile = new GameProfile(id, data.displayName);
-            }
-            byUuid.put(id, data);
+        data.id = id;
+        data.profile = new GameProfile(id, data.displayName);
+        Data known = byUuid.putIfAbsent(id, data);
+        if (known != null) {
+            known.touch(data.removeAfterTTL, data.ttl);
+            byName.replace(nameKey(data.displayName), data, known);
         }
     }
 
@@ -366,16 +400,6 @@ public class ClientRegistry {
         return System.currentTimeMillis() - data.lastAttemptTimestamp >= Config.failedRetrySeconds * 1000L;
     }
 
-    private boolean matches(Data data, GameProfile profile) {
-        if (profile == null) {
-            return false;
-        }
-        if (data.id != null && data.id.equals(profile.getId())) {
-            return true;
-        }
-        return nameKey(data.displayName).equals(nameKey(profile.getName()));
-    }
-
     private static GameProfile preferFullProfile(GameProfile current, GameProfile incoming) {
         if (incoming == null) {
             return current;
@@ -389,8 +413,18 @@ public class ClientRegistry {
                 .containsKey("textures");
     }
 
-    private static boolean isMetadataProfile(GameProfile profile) {
-        return isMetadataProfileName(profile.getName());
+    private static boolean sameTextures(GameProfile a, GameProfile b) {
+        return texturesValue(a).equals(texturesValue(b));
+    }
+
+    private static String texturesValue(GameProfile profile) {
+        if (hasTextures(profile)) {
+            for (Property property : profile.getProperties()
+                .get("textures")) {
+                return property.getValue();
+            }
+        }
+        return "";
     }
 
     private static boolean isMetadataProfileName(String name) {
@@ -403,10 +437,12 @@ public class ClientRegistry {
     }
 
     private static String nameKey(String displayName) {
-        return displayName == null ? ""
-            : StringUtils.stripControlCodes(displayName)
-                .trim()
-                .toLowerCase(Locale.ROOT);
+        return displayName == null ? "" : plainName(displayName).toLowerCase(Locale.ROOT);
+    }
+
+    private static String plainName(String displayName) {
+        return StringUtils.stripControlCodes(displayName)
+            .trim();
     }
 
     public void clear() {
@@ -422,11 +458,14 @@ public class ClientRegistry {
         tickCounter = 0;
 
         long now = System.currentTimeMillis();
-        Iterator<Map.Entry<String, Data>> iterator = byName.entrySet()
-            .iterator();
+        expire(byName.values(), now);
+        expire(byUuid.values(), now);
+    }
+
+    private static void expire(Collection<Data> entries, long now) {
+        Iterator<Data> iterator = entries.iterator();
         while (iterator.hasNext()) {
-            Data data = iterator.next()
-                .getValue();
+            Data data = iterator.next();
             long timestamp = data.removeAfterTTL ? data.lastAccessTimestamp : data.lastResolvedTimestamp;
             if ((now - timestamp) / 1000 <= data.ttl) {
                 continue;
@@ -434,9 +473,6 @@ public class ClientRegistry {
 
             if (data.removeAfterTTL) {
                 iterator.remove();
-                if (data.id != null) {
-                    byUuid.remove(data.id, data);
-                }
             } else {
                 synchronized (data) {
                     data.skinResourceLocation = null;

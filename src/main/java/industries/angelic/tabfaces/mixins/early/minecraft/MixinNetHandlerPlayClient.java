@@ -19,6 +19,6 @@ public abstract class MixinNetHandlerPlayClient {
     @Inject(method = "handleSpawnPlayer", at = @At("HEAD"))
     private void tabfaces$captureSpawnProfile(S0CPacketSpawnPlayer packetIn, CallbackInfo ci) {
         GameProfile profile = packetIn.func_148948_e();
-        TabFaces.varInstanceClient.clientRegistry.insertProfile(profile, false, -1);
+        TabFaces.varInstanceClient.clientRegistry.insertWorldProfile(profile);
     }
 }

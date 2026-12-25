@@ -17,7 +17,6 @@ import com.mojang.authlib.GameProfile;
 import industries.angelic.tabfaces.TabFaces;
 import industries.angelic.tabfaces.access.IMixinServerData;
 import industries.angelic.tabfaces.access.IMixinServerPingHandler;
-import industries.angelic.tabfaces.util.ClientUtil;
 
 @SuppressWarnings("unused")
 @Mixin(targets = "net.minecraft.client.network.OldServerPinger$1")
@@ -54,10 +53,6 @@ public abstract class MixinOldServerPingerINetHandlerStatusClient
 
         if (profiles != null) {
             TabFaces.debug("GOT PROFILES FOR (" + profiles.length + ")");
-            for (GameProfile gameprofile : profiles) {
-                // TabFaces.debug(gameprofile.getName() + ":" + gameprofile.getId());
-                TabFaces.varInstanceClient.clientRegistry.insertProfile(gameprofile, true, ClientUtil.serverGuiTTL);
-            }
         } else {
             TabFaces.debug("Didn't get any profiles");
         }

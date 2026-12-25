@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.ServerListEntryNormal;
 import net.minecraft.client.gui.ServerSelectionList;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
@@ -37,7 +38,7 @@ public abstract class MixinGuiMultiplayer extends GuiScreen {
     private void wrapTooltipRendering(GuiMultiplayer instance, List<String> lines, int mouseX, int mouseY,
         Operation<Void> original) {
         if (Config.enableFacesInServerMenu) {
-            ServerData hoveredServer = findHoveredServerData(lines);
+            ServerData hoveredServer = findHoveredServerData(lines, mouseX, mouseY);
             if (hoveredServer != null) {
                 ClientUtil.drawHoveringTextWithFaces(this, lines, mouseX, mouseY, hoveredServer);
                 return;
@@ -48,14 +49,22 @@ public abstract class MixinGuiMultiplayer extends GuiScreen {
     }
 
     /**
-     * Find the ServerData whose player tooltip text matches the displayed lines.
+     * Find the ServerData whose player tooltip is displayed: the one under the mouse, or else one with the same text.
      */
-    private ServerData findHoveredServerData(List<String> lines) {
+    private ServerData findHoveredServerData(List<String> lines, int mouseX, int mouseY) {
         if (field_146804_i == null || lines == null || lines.isEmpty()) {
             return null;
         }
 
         String tooltipText = joinLines(lines);
+
+        int row = field_146803_h == null ? -1 : field_146803_h.func_148124_c(mouseX, mouseY);
+        if (row >= 0 && field_146803_h.getListEntry(row) instanceof ServerListEntryNormal) {
+            ServerData sd = ((ServerListEntryNormal) field_146803_h.getListEntry(row)).func_148296_a();
+            if (sd != null && tooltipText.equals(sd.field_147412_i)) {
+                return sd;
+            }
+        }
 
         for (int i = 0; i < field_146804_i.countServers(); i++) {
             ServerData sd = field_146804_i.getServerData(i);
