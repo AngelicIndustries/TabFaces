@@ -22,6 +22,7 @@ import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import industries.angelic.tabfaces.Config;
 import industries.angelic.tabfaces.TabFaces;
 import industries.angelic.tabfaces.util.ClientUtil;
+import industries.angelic.tabfaces.util.MessageFaces;
 
 @SuppressWarnings("unused")
 @Mixin(GuiNewChat.class)
@@ -85,6 +86,17 @@ public abstract class MixinGuiNewChat {
         ChatLine currentChatLine = chatLineRef.get();
 
         if (Config.enableFacesInChat && currentChatLine != null) {
+            Integer endX = MessageFaces.drawLine(
+                text,
+                currentChatLine.func_151461_a(),
+                x,
+                y,
+                color,
+                (part, partX) -> original.call(fontRenderer, part, partX, y, color));
+            if (endX != null) {
+                return endX;
+            }
+
             List<IChatComponent> siblings = currentChatLine.func_151461_a()
                 .getSiblings();
             if (siblings.size() > 2) {

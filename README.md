@@ -32,6 +32,7 @@ Display player faces in the server tab menu, in the chat, and the server populat
 * Player faces in the tab menu backport.
 * Player faces in the server selection menu (`1.0.2`).
 * Player faces in the chat (`1.0.5`).
+* Player faces in achievement, death and join/leave messages, each with its own config option (`1.0.17`).
 * Player faces in TabbyChat [![tc_git](images/icons/modrinth.png)](https://modrinth.com/mod/tabbychat-unofficial) [![tc_git](images/icons/git.png)](https://github.com/mist475/tabbychat/releases) (`1.0.7`). Since `1.0.8` TabbyChat specific configs can be changed from the TabbyChat GUI as well.
 
 ### Client? Server? Which side?

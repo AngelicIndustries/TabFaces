@@ -17,6 +17,7 @@ import acs.tabbychat.core.TCChatLine;
 import industries.angelic.tabfaces.Config;
 import industries.angelic.tabfaces.TabFaces;
 import industries.angelic.tabfaces.util.ClientUtil;
+import industries.angelic.tabfaces.util.MessageFaces;
 
 @SuppressWarnings("unused")
 @Mixin(GuiNewChatTC.class)
@@ -70,6 +71,17 @@ public abstract class MixinGuiNewChatTC {
         TCChatLine currentChatLine = msgList.get(i);
 
         if (Config.enableFacesInTabbyChat && currentChatLine != null) {
+            Integer endX = MessageFaces.drawLine(
+                text,
+                currentChatLine.getChatComponent(),
+                x,
+                y,
+                color,
+                (part, partX) -> fontRenderer.drawStringWithShadow(part, partX, y, color));
+            if (endX != null) {
+                return endX;
+            }
+
             List<IChatComponent> siblings = currentChatLine.getChatComponent()
                 .getSiblings();
             if (siblings.size() > 2) {

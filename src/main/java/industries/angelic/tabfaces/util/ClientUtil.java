@@ -68,24 +68,30 @@ public class ClientUtil {
                 continue;
             }
 
-            ClickEvent clickEvent = part.getChatStyle()
-                .getChatClickEvent();
-            if (clickEvent == null || clickEvent.getValue() == null) {
-                continue;
-            }
-
-            String value = clickEvent.getValue();
-            if (value.startsWith(CHAT_MSG_COMMAND_PREFIX)) {
-                String name = value.substring(CHAT_MSG_COMMAND_PREFIX.length())
-                    .trim()
-                    .replaceAll("(?i)§[0-9A-FK-OR]", "");
-                if (!name.isEmpty()) {
-                    return name;
-                }
+            String name = getUsername(
+                part.getChatStyle()
+                    .getChatClickEvent());
+            if (name != null) {
+                return name;
             }
         }
 
         return null;
+    }
+
+    /** The player whose name has this click event, which suggests /msg to them, or null if it isn't one. */
+    public static String getUsername(ClickEvent clickEvent) {
+        if (clickEvent == null || clickEvent.getValue() == null
+            || !clickEvent.getValue()
+                .startsWith(CHAT_MSG_COMMAND_PREFIX)) {
+            return null;
+        }
+
+        String name = clickEvent.getValue()
+            .substring(CHAT_MSG_COMMAND_PREFIX.length())
+            .trim()
+            .replaceAll("(?i)§[0-9A-FK-OR]", "");
+        return name.isEmpty() ? null : name;
     }
 
     public static void drawHoveringTextWithFaces(GuiScreen screen, List<String> textLines, int x, int y,

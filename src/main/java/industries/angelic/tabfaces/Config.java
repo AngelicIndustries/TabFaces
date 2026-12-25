@@ -23,6 +23,9 @@ public class Config {
 
     public static boolean enableFacesInChat;
     public static boolean enableFacesInTabbyChat;
+    public static boolean enableFacesInAchievementMessages;
+    public static boolean enableFacesInDeathMessages;
+    public static boolean enableFacesInJoinLeaveMessages;
     public static float faceXOffset;
     public static float faceXOffsetTabbyChat;
 
@@ -114,6 +117,21 @@ public class Config {
                 .getBoolean("enableFacesInChat", Categories.chat, true, "Enable player faces in chat");
             enableFacesInTabbyChat = config
                 .getBoolean("enableFacesInTabbyChat", Categories.chat, true, "Enable faces in Tabby Chat");
+            enableFacesInAchievementMessages = config.getBoolean(
+                "enableFacesInAchievementMessages",
+                Categories.chat,
+                true,
+                "Enable player faces in achievement messages. Needs faces enabled in the chat used");
+            enableFacesInDeathMessages = config.getBoolean(
+                "enableFacesInDeathMessages",
+                Categories.chat,
+                true,
+                "Enable player faces in death messages, for the player who died and a player who killed them. Needs faces enabled in the chat used");
+            enableFacesInJoinLeaveMessages = config.getBoolean(
+                "enableFacesInJoinLeaveMessages",
+                Categories.chat,
+                true,
+                "Enable player faces in join and leave messages. Needs faces enabled in the chat used");
             faceXOffset = config.getFloat("faceXOffset", Categories.chat, 1.0f, -10.0f, 10.0f, "Face X offset");
             faceXOffsetTabbyChat = config
                 .getFloat("faceXOffsetTabbyChat", Categories.chat, 1.0f, -10.0f, 10.0f, "Face X offset (TabbyChat)");

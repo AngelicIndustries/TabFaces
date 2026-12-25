@@ -12,6 +12,7 @@ import cpw.mods.fml.common.event.FMLServerStartedEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.event.FMLServerStoppedEvent;
 import cpw.mods.fml.common.event.FMLServerStoppingEvent;
+import industries.angelic.tabfaces.event.ChatEventHandler;
 import industries.angelic.tabfaces.event.PlayerEventHandler;
 import industries.angelic.tabfaces.util.ClientUtil;
 import industries.angelic.tabfaces.varinstances.VarInstanceClient;
@@ -25,6 +26,7 @@ public class ClientProxy extends CommonProxy {
 
         PlayerEventHandler playerEventHandler = new PlayerEventHandler();
         MinecraftForge.EVENT_BUS.register(playerEventHandler);
+        MinecraftForge.EVENT_BUS.register(new ChatEventHandler());
         FMLCommonHandler.instance()
             .bus()
             .register(playerEventHandler);
