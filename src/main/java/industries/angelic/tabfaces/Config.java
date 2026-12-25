@@ -32,6 +32,8 @@ public class Config {
     public static float faceXOffset;
     public static float faceXOffsetTabbyChat;
 
+    public static boolean enableFacesInTeamGui;
+
     public static boolean debugMode;
     public static boolean debugInjectServerStatusProfiles;
     public static int debugInjectServerStatusProfilesCount;
@@ -43,6 +45,7 @@ public class Config {
         public static final String tabmenu = "tabmenu";
         public static final String servermenu = "servermenu";
         public static final String chat = "chat";
+        public static final String teams = "teams";
         public static final String debug = "debug";
     }
 
@@ -153,6 +156,13 @@ public class Config {
             faceXOffset = config.getFloat("faceXOffset", Categories.chat, 1.0f, -10.0f, 10.0f, "Face X offset");
             faceXOffsetTabbyChat = config
                 .getFloat("faceXOffsetTabbyChat", Categories.chat, 1.0f, -10.0f, 10.0f, "Face X offset (TabbyChat)");
+
+            // Teams
+            enableFacesInTeamGui = config.getBoolean(
+                "enableFacesInTeamGui",
+                Categories.teams,
+                true,
+                "Enable player faces in GTNHLib's team screen");
 
             // Debug
             debugMode = config.getBoolean("debugMode", Categories.debug, false, "Enable debug logging");

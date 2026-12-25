@@ -41,6 +41,14 @@ public class LateMixinLoader implements ILateMixinLoader {
             .isClient()) {
             mixins.add("salutation.MixinAdvancedTabCompleter");
         }
+        // The team screen needs ModularUI 2, and older GTNHLib versions don't have it
+        if (Loader.isModLoaded("gtnhlib") && Loader.isModLoaded("modularui2")
+            && FMLLaunchHandler.side()
+                .isClient()
+            && LateMixinLoader.class.getClassLoader()
+                .getResource("com/gtnewhorizon/gtnhlib/integration/mui2/TeamGui.class") != null) {
+            mixins.add("gtnhlib.MixinTeamGui");
+        }
         return mixins;
     }
 }

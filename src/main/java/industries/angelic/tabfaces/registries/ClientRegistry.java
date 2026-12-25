@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
+import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.resources.SkinManager;
 import net.minecraft.util.ResourceLocation;
@@ -61,12 +62,15 @@ public class ClientRegistry {
     // Whether the server joined last runs in offline mode, as its offline UUID for us says. There names don't
     // stand for Mojang profiles.
     private static volatile boolean offlineModeServer;
+    // Our id on that server, which in offline mode isn't the account's
+    private static volatile UUID ownId;
     private float tickCounter;
 
     public void onLoginProfile(GameProfile profile) {
         offlineModeServer = profile != null && profile.getId() != null
             && profile.getId()
                 .version() == 3;
+        ownId = profile == null ? null : profile.getId();
         TabFaces.debug("Joined a server in " + (offlineModeServer ? "offline" : "online") + " mode");
     }
 
@@ -120,7 +124,19 @@ public class ClientRegistry {
             return VarInstanceClient.minecraftRef.thePlayer.getLocationSkin();
         }
 
-        Data data = getOrCreateInWorld(displayName, id, removeAfterTTL, ttl);
+        return getWorldSkin(getOrCreateInWorld(displayName, id, removeAfterTTL, ttl));
+    }
+
+    /** The face of a player of the server we're on, who may be offline. */
+    public ResourceLocation getPlayerResourceLocation(UUID id, String name) {
+        EntityClientPlayerMP self = VarInstanceClient.minecraftRef.thePlayer;
+        if (self != null && id.equals(ownId)) {
+            return self.getLocationSkin();
+        }
+        return getWorldSkin(getOrCreateByUuid(name, id, false, -1));
+    }
+
+    private ResourceLocation getWorldSkin(Data data) {
         if (LoadedMods.wawelAuthSkinQueries && WawelAuthCompat.picksWorldSkins()) {
             ResourceLocation rl = WawelAuthCompat.getWorldSkin(data.id, data.displayName);
             return rl != null ? rl : getDefaultSkin();

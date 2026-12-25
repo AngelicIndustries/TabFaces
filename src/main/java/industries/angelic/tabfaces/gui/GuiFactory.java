@@ -56,6 +56,9 @@ public class GuiFactory implements IModGuiFactory {
                             .getCategory(Config.Categories.servermenu)),
                     new ConfigElement(
                         Config.getRawConfig()
+                            .getCategory(Config.Categories.teams)),
+                    new ConfigElement(
+                        Config.getRawConfig()
                             .getCategory(Config.Categories.debug))),
                 TabFaces.MODID,
                 TabFaces.MODID,
