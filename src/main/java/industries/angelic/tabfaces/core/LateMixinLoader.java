@@ -41,6 +41,11 @@ public class LateMixinLoader implements ILateMixinLoader {
             .isClient()) {
             mixins.add("salutation.MixinAdvancedTabCompleter");
         }
+        if (Loader.isModLoaded("wawla") && FMLLaunchHandler.side()
+            .isClient()) {
+            mixins.add("wawla.MixinAddonGenericEntities");
+            mixins.add("wawla.MixinAddonVanillaTiles");
+        }
         // The team screen needs ModularUI 2, and older GTNHLib versions don't have it
         if (Loader.isModLoaded("gtnhlib") && Loader.isModLoaded("modularui2")
             && FMLLaunchHandler.side()

@@ -89,6 +89,7 @@ public class ClientRegistry {
             data.displayName = profile.getName();
             if (data.profile == null || hasTextures(profile) && !sameTextures(data.profile, profile)) {
                 data.profile = profile;
+                data.unsignedAllowed = false;
                 data.skinResourceLocation = null;
                 data.realSkin = false;
                 // A skin still loading is the old profile's
@@ -134,6 +135,60 @@ public class ClientRegistry {
             return self.getLocationSkin();
         }
         return getWorldSkin(getOrCreateByUuid(name, id, false, -1));
+    }
+
+    /** The face for a profile from anywhere, which may lack the id or bring its own textures, as player heads do. */
+    public ResourceLocation getProfileResourceLocation(GameProfile profile) {
+        if (profile.getId() == null) {
+            return getTabMenuResourceLocation(profile.getName(), false, -1);
+        }
+        if (!hasTextures(profile)) {
+            return getPlayerResourceLocation(profile.getId(), profile.getName());
+        }
+
+        Data data = getOrCreateByUuid(profile.getName(), profile.getId(), false, -1);
+        synchronized (data) {
+            if (!hasTextures(data.profile)) {
+                data.profile = profile;
+                data.unsignedAllowed = true;
+                data.skinResourceLocation = null;
+                data.realSkin = false;
+                data.skinLoading = false;
+                ++data.requestId;
+            }
+        }
+        ResourceLocation rl = getPlayerResourceLocation(profile.getId(), profile.getName());
+        if (rl.equals(getDefaultSkin())) {
+            // Wawel Auth doesn't know heads whose id is made up
+            resolve(data);
+            return data.hasRealSkin() ? data.skinResourceLocation : rl;
+        }
+        return rl;
+    }
+
+    /** The name of a player whose face was asked for, or null while it isn't known. */
+    public String getPlayerName(UUID id) {
+        for (AbstractClientPlayer player : getPlayersInWorld()) {
+            if (id.equals(player.getUniqueID())) {
+                return player.getCommandSenderName();
+            }
+        }
+
+        Data data = byUuid.get(id);
+        if (data == null) {
+            return null;
+        }
+        if (hasTextures(data.profile)) {
+            return data.profile.getName();
+        }
+        long now = System.currentTimeMillis();
+        if (data.foundName == null && now >= data.findNameTimestamp
+            && LoadedMods.wawelAuthSkinQueries
+            && WawelAuthCompat.picksWorldSkins()) {
+            data.findNameTimestamp = now + 1000;
+            data.foundName = WawelAuthCompat.getWorldName(id);
+        }
+        return data.foundName;
     }
 
     private ResourceLocation getWorldSkin(Data data) {
@@ -303,7 +358,7 @@ public class ClientRegistry {
 
         Minecraft.getMinecraft()
             .func_152342_ad()
-            .func_152790_a(profile, new RegistrySkinCallback(data, requestId), true);
+            .func_152790_a(profile, new RegistrySkinCallback(data, requestId), !data.unsignedAllowed);
     }
 
     private void maybeLookupName(Data data) {
@@ -532,6 +587,10 @@ public class ClientRegistry {
         public volatile ResourceLocation skinResourceLocation;
         volatile GameProfile profile;
         volatile boolean realSkin;
+        // For player heads, as vanilla draws them
+        volatile boolean unsignedAllowed;
+        String foundName;
+        long findNameTimestamp;
         volatile boolean profileLoading;
         volatile boolean skinLoading;
         volatile boolean nameLoading;

@@ -33,6 +33,7 @@ public class Config {
     public static float faceXOffsetTabbyChat;
 
     public static boolean enableFacesInTeamGui;
+    public static boolean enableFacesInWawla;
 
     public static boolean debugMode;
     public static boolean debugInjectServerStatusProfiles;
@@ -45,7 +46,7 @@ public class Config {
         public static final String tabmenu = "tabmenu";
         public static final String servermenu = "servermenu";
         public static final String chat = "chat";
-        public static final String teams = "teams";
+        public static final String mods = "mods";
         public static final String debug = "debug";
     }
 
@@ -157,12 +158,17 @@ public class Config {
             faceXOffsetTabbyChat = config
                 .getFloat("faceXOffsetTabbyChat", Categories.chat, 1.0f, -10.0f, 10.0f, "Face X offset (TabbyChat)");
 
-            // Teams
+            // Other mods
             enableFacesInTeamGui = config.getBoolean(
                 "enableFacesInTeamGui",
-                Categories.teams,
+                Categories.mods,
                 true,
                 "Enable player faces in GTNHLib's team screen");
+            enableFacesInWawla = config.getBoolean(
+                "enableFacesInWawla",
+                Categories.mods,
+                true,
+                "Enable the owner's face for pets and player heads in Wawla's tooltips");
 
             // Debug
             debugMode = config.getBoolean("debugMode", Categories.debug, false, "Enable debug logging");

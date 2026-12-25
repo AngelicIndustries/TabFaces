@@ -29,6 +29,17 @@ public class Util {
             .getSide() == Side.SERVER;
     }
 
+    /** Reads an id with or without its dashes, or returns null if it isn't one. */
+    public static UUID parseUuid(String text) {
+        String digits = text.replaceAll("[-_]", "");
+        if (!digits.matches("[0-9a-fA-F]{32}")) {
+            return null;
+        }
+        return new UUID(
+            Long.parseUnsignedLong(digits.substring(0, 16), 16),
+            Long.parseUnsignedLong(digits.substring(16), 16));
+    }
+
     /* This function should be called from a thread, as it makes a sync network call */
     public static GameProfile getFullProfile(UUID id, String displayName) {
         if (id == null) {

@@ -2,6 +2,7 @@ package industries.angelic.tabfaces.compat.wawelauth;
 
 import java.util.UUID;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.util.ResourceLocation;
 
@@ -10,6 +11,7 @@ import com.mojang.authlib.GameProfile;
 import industries.angelic.tabfaces.TabFaces;
 import industries.angelic.wawelauth.api.WawelFaceRendererClient;
 import industries.angelic.wawelauth.api.skin.PlayerSkins;
+import industries.angelic.wawelauth.wawelclient.WawelClient;
 
 /**
  * Faces from Wawel Auth, where it picks the skin providers: on servers that run it, or joined with one of its accounts.
@@ -28,6 +30,26 @@ public class WawelAuthCompat {
             return PlayerSkins.skull(new GameProfile(id, name));
         } catch (Exception e) {
             TabFaces.debug("Wawel Auth skin lookup failed for " + name + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** The name of a player with a skin, from the providers their skin is looked up with. Null while looked up. */
+    public static String getWorldName(UUID id) {
+        try {
+            WawelClient client = WawelClient.instance();
+            GameProfile profile = client.getTextureResolver()
+                .getProfileTextures(
+                    new GameProfile(id, null),
+                    Minecraft.getMinecraft()
+                        .func_152347_ac(),
+                    false,
+                    client.getSessionBridge()
+                        .getTrustedProviders())
+                .getProfile();
+            return profile == null ? null : profile.getName();
+        } catch (Exception e) {
+            TabFaces.debug("Wawel Auth name lookup failed for " + id + ": " + e.getMessage());
             return null;
         }
     }

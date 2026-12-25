@@ -46,6 +46,8 @@ dependencies {
     devOnlyNonPublishable(rfg.deobf("curse.maven:salutation-1336558:8021658"))
     runtimeOnlyNonPublishable(rfg.deobf("maven.modrinth:carbon-config:jHDiwI2a")) // Needed by Salutation
     compileOnly("com.github.GTNewHorizons:ServerUtilities:2.5.12:dev")
+    compileOnly("com.github.GTNewHorizons:waila:1.20.4:dev")
+    compileOnly("com.github.GTNewHorizons:WAWLA:1.4.1-GTNH:dev")
     devOnlyNonPublishable("industries.angelic.angellib:AngelLib:1.0.4:dev")
     devOnlyNonPublishable("industries.angelic.wawelauth:WawelAuth:1.0.7:dev")
     // runtimeOnlyNonPublishable(rfg.deobf("customskinloader:CustomSkinLoader:1.7.10-14.6a"))
