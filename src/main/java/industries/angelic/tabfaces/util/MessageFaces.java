@@ -11,8 +11,10 @@ import net.minecraft.util.StringUtils;
 
 import industries.angelic.tabfaces.TabFaces;
 
-/** Faces next to the player names in achievement, death and join/leave messages. */
+/** Faces next to player names in chat lines: whoever wrote them, and those in achievement, death and join messages. */
 public class MessageFaces {
+
+    private static final int FACE_WIDTH = 11;
 
     public interface TextDrawer {
 
@@ -91,9 +93,9 @@ public class MessageFaces {
     }
 
     /**
-     * Draws a chat line with faces before its marked names.
+     * Draws a chat line with its faces.
      *
-     * @return what the drawer returned last, or null if the line has no marked names and nothing was drawn
+     * @return what the drawer returned last, or null if the line has no faces and nothing was drawn
      */
     public static Integer drawLine(String text, IChatComponent line, int x, int y, int color, float faceXOffset,
         TextDrawer drawer) {
@@ -112,15 +114,83 @@ public class MessageFaces {
             }
             ResourceLocation rl = TabFaces.varInstanceClient.clientRegistry
                 .getTabMenuResourceLocation(face.playerName, false, -1);
-            if (rl != null) {
-                ClientUtil.drawPlayerFace(rl, xCursor + faceXOffset, y - 0.5f, alpha);
-                xCursor += 11;
-            }
+            ClientUtil.drawPlayerFace(rl, xCursor + faceXOffset, y - 0.5f, alpha);
+            xCursor += FACE_WIDTH;
         }
         return drawer.draw(text.substring(drawn), xCursor);
     }
 
+    /**
+     * Where x on a drawn chat line would be without its faces, which the chat doesn't know of when it looks for the
+     * text
+     * under the mouse. A face counts as the start of the text after it.
+     */
+    public static int removeFaces(int x, IChatComponent line) {
+        String text = line.getFormattedText();
+        for (Face face : findFaces(text, line)) {
+            int faceX = ClientUtil.fontRenderer.getStringWidth(text.substring(0, face.index));
+            if (x < faceX) {
+                break;
+            }
+            x = Math.max(faceX, x - FACE_WIDTH);
+        }
+        return x;
+    }
+
     private static List<Face> findFaces(String text, IChatComponent line) {
+        List<Face> faces = findMarkedNames(text, line);
+        if (faces.isEmpty()) {
+            Face sender = findSender(text, line);
+            if (sender != null) {
+                faces.add(sender);
+            }
+        }
+        return faces;
+    }
+
+    /** The face of the player who wrote a chat message, before the bracket their name is in. */
+    private static Face findSender(String text, IChatComponent line) {
+        List<IChatComponent> siblings = line.getSiblings();
+        if (siblings.size() <= 2) {
+            return null;
+        }
+
+        String detectedName = ClientUtil.findUsernameInClickEvents(line);
+        int cursor = 0;
+        for (int s = 0; s < siblings.size() - 2; ++s) {
+            String formatted = siblings.get(s)
+                .getFormattedText();
+            int index = text.indexOf(formatted, cursor);
+            if (index >= 0) {
+                cursor = index + formatted.length();
+            }
+            if (!siblings.get(s)
+                .getUnformattedText()
+                .equals("<")) {
+                continue;
+            }
+
+            StringBuilder name = new StringBuilder();
+            for (int i = s + 1; i < siblings.size(); ++i) {
+                String part = siblings.get(i)
+                    .getUnformattedText();
+                if (part.startsWith(">")) {
+                    String playerName = detectedName != null ? detectedName
+                        : StringUtils.stripControlCodes(
+                            name.toString()
+                                .trim());
+                    return index < 0 ? null : new Face(index, playerName);
+                }
+                name.append(part)
+                    .append(" ");
+            }
+        }
+
+        int bracket = detectedName == null ? -1 : text.indexOf('<');
+        return bracket < 0 ? null : new Face(bracket, detectedName);
+    }
+
+    private static List<Face> findMarkedNames(String text, IChatComponent line) {
         List<Face> faces = new ArrayList<>();
         NameClickEvent last = null;
         int cursor = 0;
