@@ -1,5 +1,10 @@
 package industries.angelic.tabfaces.event;
 
+import java.util.List;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiNewChat;
+import net.minecraft.util.IChatComponent;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 
 import cpw.mods.fml.common.eventhandler.EventPriority;
@@ -12,6 +17,11 @@ public class ChatEventHandler {
     @SuppressWarnings("unused")
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onChatReceived(ClientChatReceivedEvent event) {
-        event.message = MessageFaces.markNames(event.message);
+        GuiNewChat chat = Minecraft.getMinecraft().ingameGUI.getChatGUI();
+        List<IChatComponent> lines = MessageFaces.markReceived(event.message, chat);
+        for (IChatComponent line : lines.subList(0, lines.size() - 1)) {
+            chat.printChatMessage(line);
+        }
+        event.message = lines.get(lines.size() - 1);
     }
 }

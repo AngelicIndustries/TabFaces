@@ -11,8 +11,10 @@ import javax.imageio.ImageIO;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.GuiPlayerInfo;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -37,7 +39,7 @@ import industries.angelic.tabfaces.varinstances.VarInstanceClient;
 
 public class ClientUtil {
 
-    private static final String CHAT_MSG_COMMAND_PREFIX = "/msg ";
+    private static final String CHAT_MSG_COMMAND_PREFIX = PlayerNames.MSG_COMMAND_PREFIX;
 
     public static FontRenderer fontRenderer = null;
     public static int faceWidth = 10;
@@ -55,6 +57,20 @@ public class ClientUtil {
             .getMinecraftServerInstance()
             .getConfigurationManager()
             .func_152596_g(entityPlayerMP.getGameProfile());
+    }
+
+    /** Whether a player with exactly this name is online, as far as the server tells. */
+    public static boolean isInTabList(String name) {
+        NetHandlerPlayClient handler = Minecraft.getMinecraft()
+            .getNetHandler();
+        if (handler != null) {
+            for (Object player : handler.playerInfoList) {
+                if (((GuiPlayerInfo) player).name.equals(name)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public static String findUsernameInClickEvents(IChatComponent component) {

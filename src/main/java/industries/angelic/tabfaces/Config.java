@@ -9,6 +9,7 @@ public class Config {
     private static Configuration config;
 
     public static boolean forceNewSkinCompat = false;
+    public static boolean enableFacesInSidebar;
 
     public static boolean enableFacesInTabMenu;
     public static boolean showQuestionMarkIfUnknown;
@@ -28,6 +29,8 @@ public class Config {
     public static boolean enableFacesInJoinLeaveMessages;
     public static boolean enableFacesInWhispers;
     public static boolean enableFacesInEmotes;
+    public static boolean enableFacesInAfkMessages;
+    public static boolean enableFacesInPlayerLists;
     public static boolean enableFacesInSalutation;
     public static float faceXOffset;
     public static float faceXOffsetTabbyChat;
@@ -36,6 +39,7 @@ public class Config {
     public static boolean enableFacesInWawla;
     public static boolean enableFacesInTrophies;
     public static boolean enableFacesInServerUtilities;
+    public static boolean enableFacesOnGravestones;
 
     public static boolean debugMode;
     public static boolean debugInjectServerStatusProfiles;
@@ -64,6 +68,11 @@ public class Config {
                 Categories.general,
                 forceNewSkinCompat,
                 "Force new skin layout rendering. May fix mods similar to Skinport or Simple Skin Backport.");
+            enableFacesInSidebar = config.getBoolean(
+                "enableFacesInSidebar",
+                Categories.general,
+                true,
+                "Enable the faces of online players in the scoreboard at the side of the screen");
 
             // Tab Menu
             enableFacesInTabMenu = config.getBoolean(
@@ -151,6 +160,16 @@ public class Config {
                 Categories.chat,
                 true,
                 "Enable player faces in /me messages. Needs faces enabled in the chat used");
+            enableFacesInAfkMessages = config.getBoolean(
+                "enableFacesInAfkMessages",
+                Categories.chat,
+                true,
+                "Enable player faces in Server Utilities' AFK messages. Needs faces enabled in the chat used. Players with a nickname get one only if the server has TabFaces too");
+            enableFacesInPlayerLists = config.getBoolean(
+                "enableFacesInPlayerLists",
+                Categories.chat,
+                true,
+                "Enable player faces in the answers to /list and GTNHLib's /gtnhteam info. Needs faces enabled in the chat used");
             enableFacesInSalutation = config.getBoolean(
                 "enableFacesInSalutation",
                 Categories.chat,
@@ -181,6 +200,11 @@ public class Config {
                 Categories.mods,
                 true,
                 "Enable player faces in Server Utilities' leaderboards and player ranks. Leaderboards show offline players' faces only if the server has TabFaces too");
+            enableFacesOnGravestones = config.getBoolean(
+                "enableFacesOnGravestones",
+                Categories.mods,
+                true,
+                "Enable the owner's face on OpenBlocks' gravestones. Needs TabFaces on the server too");
 
             // Debug
             debugMode = config.getBoolean("debugMode", Categories.debug, false, "Enable debug logging");

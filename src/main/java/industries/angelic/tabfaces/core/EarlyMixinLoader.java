@@ -29,6 +29,7 @@ public class EarlyMixinLoader implements IEarlyMixinLoader, IFMLLoadingPlugin {
             mixins.add("minecraft.MixinOldServerPinger");
             mixins.add("minecraft.MixinServerData");
             mixins.add("minecraft.MixinGui");
+            mixins.add("minecraft.MixinGuiIngame");
             mixins.add("minecraft.MixinGuiScreen");
             mixins.add("minecraft.MixinGuiNewChat");
             mixins.add("minecraft.MixinFontRenderer");

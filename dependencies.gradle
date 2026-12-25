@@ -49,6 +49,8 @@ dependencies {
     compileOnly("com.github.GTNewHorizons:waila:1.20.4:dev")
     compileOnly("com.github.GTNewHorizons:WAWLA:1.4.1-GTNH:dev")
     compileOnly("com.github.GTNewHorizons:Amazing-Trophies:1.5.1:dev")
+    compileOnly("com.github.GTNewHorizons:OpenBlocks:1.13.6-GTNH:dev")
+    compileOnly("com.github.GTNewHorizons:OpenModsLib:0.10.15:dev")
     devOnlyNonPublishable("industries.angelic.angellib:AngelLib:1.0.4:dev")
     devOnlyNonPublishable("industries.angelic.wawelauth:WawelAuth:1.0.7:dev")
     // runtimeOnlyNonPublishable(rfg.deobf("customskinloader:CustomSkinLoader:1.7.10-14.6a"))

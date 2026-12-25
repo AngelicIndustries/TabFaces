@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import net.minecraft.client.gui.GuiNewChat;
+import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.ChatStyle;
 import net.minecraft.util.IChatComponent;
@@ -15,13 +17,16 @@ import industries.angelic.tabfaces.TabFaces;
 /** Faces next to player names in chat lines: whoever wrote them, and those in messages of a {@link MessageKind}. */
 public class MessageFaces {
 
-    private static final int FACE_WIDTH = 11;
+    static final int FACE_WIDTH = 11;
 
     public interface TextDrawer {
 
         /** Draws like FontRenderer.drawStringWithShadow and returns what it does. */
         int draw(String text, int x);
     }
+
+    /** Whether the last message was the first line of /list. The names come in a second one that says nothing else. */
+    private static boolean expectOnlineList;
 
     private static class Face {
 
@@ -43,6 +48,32 @@ public class MessageFaces {
         IChatComponent copy = message.createCopy();
         markNamesIn(copy);
         return copy;
+    }
+
+    /**
+     * A message from the server with its player names marked, as one or more lines: lists of players are split here,
+     * since the chat would make them too wide.
+     */
+    public static List<IChatComponent> markReceived(IChatComponent message, GuiNewChat chat) {
+        boolean isOnlineList = expectOnlineList;
+        expectOnlineList = message instanceof ChatComponentTranslation && ((ChatComponentTranslation) message).getKey()
+            .equals("commands.players.list");
+        if (isOnlineList && MessageKind.PLAYER_LIST.isEnabled()
+            && message instanceof ChatComponentText
+            && message.getSiblings()
+                .isEmpty()) {
+            IChatComponent list = NameLists.mark(
+                message.getUnformattedTextForChat(),
+                message.getChatStyle(),
+                MessageKind.PLAYER_LIST,
+                ClientUtil::isInTabList);
+            return list == null ? Collections.singletonList(message) : NameLists.wrap(list, chat);
+        }
+
+        IChatComponent marked = markNames(message);
+        return kindOf(marked) == MessageKind.PLAYER_LIST && MessageKind.PLAYER_LIST.isEnabled()
+            ? NameLists.wrap(marked, chat)
+            : Collections.singletonList(marked);
     }
 
     private static MessageKind kindOf(IChatComponent component) {
@@ -71,7 +102,20 @@ public class MessageFaces {
         if (kind != null) {
             Object[] args = ((ChatComponentTranslation) component).getFormatArgs();
             for (int i = 0; i < Math.min(kind.nameCount, args.length); ++i) {
+                if (kind == MessageKind.PLAYER_LIST) {
+                    args[i] = markList(args[i], kind);
+                } else if (kind == MessageKind.AFK && args[i] instanceof String) {
+                    // From a server without TabFaces, where a nickname can't be told from another player's name
+                    String shown = (String) args[i];
+                    String name = StringUtils.stripControlCodes(shown);
+                    if (ClientUtil.isInTabList(name)) {
+                        args[i] = PlayerNames.component(shown, name);
+                    }
+                }
                 if (args[i] instanceof IChatComponent) {
+                    // Those put in here don't have it yet
+                    ((IChatComponent) args[i]).getChatStyle()
+                        .setParentStyle(component.getChatStyle());
                     markName((IChatComponent) args[i], kind);
                 }
             }
@@ -81,7 +125,20 @@ public class MessageFaces {
         }
     }
 
-    private static void markName(IChatComponent name, MessageKind kind) {
+    // Has ids in place of names the server doesn't know
+    private static Object markList(Object list, MessageKind kind) {
+        if (!kind.isEnabled() || !(list instanceof ChatComponentText)
+            || !((ChatComponentText) list).getSiblings()
+                .isEmpty()) {
+            return list;
+        }
+        ChatComponentText text = (ChatComponentText) list;
+        IChatComponent marked = NameLists
+            .mark(text.getUnformattedTextForChat(), text.getChatStyle(), kind, name -> Util.parseUuid(name) == null);
+        return marked == null ? list : marked;
+    }
+
+    static void markName(IChatComponent name, MessageKind kind) {
         ChatStyle style = name.getChatStyle();
         String playerName = ClientUtil.getUsername(style.getChatClickEvent());
         if (playerName != null) {
