@@ -1,8 +1,13 @@
 package industries.angelic.tabfaces.core;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.tree.ClassNode;
 
 import com.gtnewhorizon.gtnhmixins.ILateMixinLoader;
 import com.gtnewhorizon.gtnhmixins.LateMixin;
@@ -46,7 +51,7 @@ public class LateMixinLoader implements ILateMixinLoader {
                 mixins.add("serverutilities.MixinNotificationHandler");
             }
         }
-        if (Loader.isModLoaded("OpenBlocks")) {
+        if (Loader.isModLoaded("OpenBlocks") && gravesStoreOwnerIds()) {
             mixins.add("openblocks.MixinTileEntityGrave");
             if (FMLLaunchHandler.side()
                 .isClient()) {
@@ -76,5 +81,21 @@ public class LateMixinLoader implements ILateMixinLoader {
             mixins.add("gtnhlib.MixinTeamGui");
         }
         return mixins;
+    }
+
+    /**
+     * Only GTNH's OpenBlocks stores the ID of a grave's owner. Reads the class file, as loading it is too early here.
+     */
+    private static boolean gravesStoreOwnerIds() {
+        try (InputStream in = LateMixinLoader.class.getClassLoader()
+            .getResourceAsStream("openblocks/common/tileentity/TileEntityGrave.class")) {
+            if (in == null) return false;
+            ClassNode grave = new ClassNode();
+            new ClassReader(in).accept(grave, ClassReader.SKIP_CODE);
+            return grave.fields.stream()
+                .anyMatch(field -> field.name.equals("ownerId") && field.desc.equals("Ljava/util/UUID;"));
+        } catch (IOException e) {
+            return false;
+        }
     }
 }
