@@ -9,7 +9,6 @@ import net.minecraft.util.IChatComponent;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StringUtils;
 
-import industries.angelic.tabfaces.Config;
 import industries.angelic.tabfaces.TabFaces;
 
 /** Faces next to the player names in achievement, death and join/leave messages. */
@@ -96,7 +95,8 @@ public class MessageFaces {
      *
      * @return what the drawer returned last, or null if the line has no marked names and nothing was drawn
      */
-    public static Integer drawLine(String text, IChatComponent line, int x, int y, int color, TextDrawer drawer) {
+    public static Integer drawLine(String text, IChatComponent line, int x, int y, int color, float faceXOffset,
+        TextDrawer drawer) {
         List<Face> faces = findFaces(text, line);
         if (faces.isEmpty()) {
             return null;
@@ -113,7 +113,7 @@ public class MessageFaces {
             ResourceLocation rl = TabFaces.varInstanceClient.clientRegistry
                 .getTabMenuResourceLocation(face.playerName, false, -1);
             if (rl != null) {
-                ClientUtil.drawPlayerFace(rl, xCursor + Config.faceXOffset, y - 0.5f, alpha);
+                ClientUtil.drawPlayerFace(rl, xCursor + faceXOffset, y - 0.5f, alpha);
                 xCursor += 11;
             }
         }

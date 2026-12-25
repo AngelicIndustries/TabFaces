@@ -52,7 +52,7 @@ public abstract class MixinGuiNewChatTC {
 
         if (rl != null) {
             float alpha = (float) (color >> 24 & 255) / 255.0F;
-            ClientUtil.drawPlayerFace(rl, xCursor + Config.faceXOffset, y - 0.5f, alpha);
+            ClientUtil.drawPlayerFace(rl, xCursor + Config.faceXOffsetTabbyChat, y - 0.5f, alpha);
             xCursor += 11;
         }
 
@@ -77,6 +77,7 @@ public abstract class MixinGuiNewChatTC {
                 x,
                 y,
                 color,
+                Config.faceXOffsetTabbyChat,
                 (part, partX) -> fontRenderer.drawStringWithShadow(part, partX, y, color));
             if (endX != null) {
                 return endX;
@@ -135,7 +136,7 @@ public abstract class MixinGuiNewChatTC {
                                 .getTabMenuResourceLocation(detectedName == null ? cleaned : detectedName, false, -1);
                             if (rl != null) {
                                 float alpha = (float) (color >> 24 & 255) / 255.0F;
-                                ClientUtil.drawPlayerFace(rl, xCursor + Config.faceXOffset, y - 0.5f, alpha);
+                                ClientUtil.drawPlayerFace(rl, xCursor + Config.faceXOffsetTabbyChat, y - 0.5f, alpha);
                                 xCursor += 11;
                             }
 
@@ -159,7 +160,7 @@ public abstract class MixinGuiNewChatTC {
                             .getTabMenuResourceLocation(detectedName, false, -1);
                         if (rl != null) {
                             float alpha = (float) (color >> 24 & 255) / 255.0F;
-                            ClientUtil.drawPlayerFace(rl, xCursor + Config.faceXOffset, y - 0.5f, alpha);
+                            ClientUtil.drawPlayerFace(rl, xCursor + Config.faceXOffsetTabbyChat, y - 0.5f, alpha);
                             xCursor += 11;
                         }
 

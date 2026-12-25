@@ -92,6 +92,7 @@ public abstract class MixinGuiNewChat {
                 x,
                 y,
                 color,
+                Config.faceXOffset,
                 (part, partX) -> original.call(fontRenderer, part, partX, y, color));
             if (endX != null) {
                 return endX;
